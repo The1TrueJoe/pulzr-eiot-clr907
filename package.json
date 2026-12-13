@@ -1,0 +1,12 @@
+{
+  "name": "pulzr-eiot-clr907",
+  "private": true,
+  "description": "Pulzr device type package for the EIOT Club CLR907 USB LTE stick",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "@xmldom/xmldom": "^0.9.8"
+  }
+}
