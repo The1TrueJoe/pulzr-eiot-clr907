@@ -1,5 +1,6 @@
-// EIOT Club CLR907 USB LTE stick, driven by Pulzr through the gateway it is
-// plugged into (Pulzr docs, "IP devices", "Devices behind a gateway").
+// EIOT Club CLR907 USB LTE stick, a gateway accessory: part of the gateway it
+// is plugged into, driven by Pulzr through it (Pulzr docs, "Gateway
+// accessories").
 //
 // The stick runs its own web server at 192.168.11.1. A gateway reaches it two
 // ways, and every command takes "over" to say which:
@@ -308,12 +309,13 @@ function status(ip) {
   s.close();
   return s.run(function (r) {
     var off = s.over === 'wifi' ? 1 : 0;
+    var now;
     var usbc = parse(r[r.length - 2 - off]), st = parse(r[r.length - 1 - off]);
     var mode = usbc ? find(usbc, ['usbc', 'mode']) : null;
     function at(path) { return st ? find(st, path) : null; }
     var signal = parseInt(at(['wan', 'rssi']), 10);
     // sim_status 0 with pin_status 0 is a ready SIM (panel.js); 1 is none.
-    return {data: {status: 'done', data: {
+    now = {
       mode: mode === 'mbim' ? 'mbim' : mode ? 'router' : null,
       connected: at(['wan', 'wan_link_status']) === 'Connected',
       operator: at(['wan', 'roaming_network_name']) || at(['wan', 'network_name']),
@@ -321,7 +323,9 @@ function status(ip) {
       address: at(['wan', 'cellular', 'pdp_context_list', 'Item', 'ipv4']),
       signal: isNaN(signal) ? null : signal,
       sim_ready: at(['wan', 'cellular', 'sim_status']) === '0' && at(['wan', 'cellular', 'pin_status']) === '0',
-      firmware: st ? find(st, ['sysinfo', 'version_num']) : null}}};
+      firmware: st ? find(st, ['sysinfo', 'version_num']) : null};
+    // `state`: what its gateway's Backhaul shows of it (device.json facts).
+    return {data: {status: 'done', data: now, state: now}};
   });
 }
 
@@ -333,17 +337,8 @@ function reboot(ip) {
   return s.run(function () { return {data: {status: 'done', data: {restarting: true}}}; });
 }
 
-// A LAN client that is one of these sticks: its web server's Digest realm.
-function identify(ip) {
-  var r = ip.results || [];
-  if (!r.length) return {data: {status: 'pending', intents: [{op: 'ip.http', method: 'GET', path: '/login.cgi'}]}};
-  var c = r[0].ok ? challenge(r[0]) : null;
-  var server = r[0].ok ? ((r[0].headers || {}).server || '') : '';
-  return {data: {status: 'done', data: {match: !!(c && c.realm === 'Highwmg' && server.indexOf('Mongoose') === 0)}}};
-}
-
 var COMMANDS = {'stick.adopt': adopt, 'usb.mode': usbMode, 'wifi.rotate': rotate, 'status': status,
-                'stick.reboot': reboot, 'pulzr.identify': identify};
+                'stick.reboot': reboot};
 
 function encodeDownlink(input) {
   var ip = input.ip, fn = COMMANDS[ip.command];

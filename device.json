@@ -1,9 +1,20 @@
 {
   "transport": "ip",
-  "enroll": "lan",
-  "fields": [
-    {"id": "signal", "type": "int", "title": "Signal"},
-    {"id": "sim_ready", "type": "bool", "title": "SIM Ready"}
-  ],
-  "setup": "stick.adopt"
+  "accessory": {
+    "role": "uplink",
+    "usb": [{"vid": "1286", "pid": "4e3c"}],
+    "address": "192.168.11.1",
+    "status": "status",
+    "adopt": "stick.adopt",
+    "facts": [
+      {"id": "mode", "title": "USB Mode"},
+      {"id": "connected", "title": "Connected", "type": "bool"},
+      {"id": "operator", "title": "Carrier"},
+      {"id": "apn", "title": "APN"},
+      {"id": "address", "title": "Cellular Address"},
+      {"id": "signal", "title": "Signal", "type": "number"},
+      {"id": "sim_ready", "title": "SIM Ready", "type": "bool"},
+      {"id": "firmware", "title": "Firmware"}
+    ]
+  }
 }

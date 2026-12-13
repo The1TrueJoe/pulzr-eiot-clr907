@@ -10,6 +10,7 @@ test('status, over USB', () => {
   assert.equal(r.status, 'done');
   assert.deepEqual(r.data, { mode: 'router', connected: true, operator: 'T-Mobile', apn: '1nce.net',
     address: '10.129.0.215', signal: 45, sim_ready: true, firmware: 'CLR907_V2_NA-V6.4.3y' });
+  assert.deepEqual(r.state, r.data, 'what it is now, for its gateway\'s Backhaul');
 });
 
 test('adopt hides the network, and keeps each secret as the stick takes it', () => {
@@ -85,8 +86,3 @@ test('reboot, and an unknown command', () => {
   assert.equal(run(codec, stick, 'nope').reason, 'unknown');
 });
 
-test('identify by its login page', () => {
-  assert.deepEqual(run(codec, new Stick(), 'pulzr.identify').data, { match: true });
-  const other = { answer: () => ({ ok: true, status: 200, headers: { server: 'nginx' }, body: '' }) };
-  assert.deepEqual(run(codec, other, 'pulzr.identify').data, { match: false });
-});

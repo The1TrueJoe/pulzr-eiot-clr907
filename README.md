@@ -1,13 +1,14 @@
 # pulzr-eiot-clr907
 
-A [Pulzr](https://pulzr.net) device type for the EIOT Club CLR907 USB LTE stick:
-plugged into a PulzrOS gateway, it is adopted and set up from Pulzr, with
-nothing of it on the gateway.
+A [Pulzr](https://pulzr.net) gateway accessory type for the EIOT Club CLR907
+USB LTE stick. Plugged into a PulzrOS gateway, it is part of that gateway, not
+a device: offered on the gateway's **Backhaul** page by its USB id, attached
+there, then adopted and set up from Pulzr, with nothing of it on the gateway.
 
 The stick is a small router with its own web server at `192.168.11.1`. Its
 codec (`decoder.js`) runs in Pulzr and turns each command into the HTTP
-requests the gateway makes for it (Pulzr docs, "IP devices"). The gateway
-reaches it one of two ways, which every command's `over` picks:
+requests the gateway makes for it (Pulzr docs, "Gateway accessories"). The
+gateway reaches it one of two ways, which every command's `over` picks:
 
 | `over` | Stick's USB mode | How |
 |---|---|---|
@@ -16,15 +17,17 @@ reaches it one of two ways, which every command's `over` picks:
 
 ## Commands
 
-| Command | Who | What |
-|---|---|---|
-| `stick.adopt` | owner | Puts the stick on a hidden network named `pz-<tag>` with a new key, then a new admin password, both made by Pulzr for the run. Each is kept in Pulzr (the Wi-Fi network store and the device login) as soon as the stick takes it. `password` if its admin password is not the factory one; `ssid` and `key` (its label's) to adopt one already in MBIM, over `wifi` |
-| `usb.mode` | owner | `mbim` or `router`. The stick restarts in the new mode |
-| `wifi.rotate` | owner | A new Wi-Fi key, kept in Pulzr |
-| `status` | operator | USB mode, whether it is connected, operator, APN, its cellular address, signal, SIM, firmware |
-| `stick.reboot` | owner | Restarts it |
+Who may send each is who may change the gateway; `usb.mode` and
+`stick.reboot` take the gateway's uplink away for a while, so they are a
+person's, in the console.
 
-`pulzr.identify` matches the stick's login page (its Digest realm and server).
+| Command | What |
+|---|---|
+| `stick.adopt` | Puts the stick on a hidden network named `pz-<tag>` with a new key, then a new admin password, both made by Pulzr for the run. Each is kept in Pulzr (the Wi-Fi network store and the accessory's login) as soon as the stick takes it. `password` if its admin password is not the factory one; `ssid` and `key` (its label's) to adopt one already in MBIM, over `wifi` |
+| `usb.mode` | `mbim` or `router`. The stick restarts in the new mode |
+| `wifi.rotate` | A new Wi-Fi key, kept in Pulzr |
+| `status` | USB mode, whether it is connected, operator, APN, its cellular address, signal, SIM, firmware: its `state`, shown on the gateway's Backhaul. Run when it is attached |
+| `stick.reboot` | Restarts it |
 
 ## The stick's API
 
