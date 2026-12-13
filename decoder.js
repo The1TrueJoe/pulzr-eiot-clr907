@@ -2,7 +2,7 @@
 // plugged into (Pulzr docs, "IP devices", "Devices behind a gateway").
 //
 // The stick runs its own web server at 192.168.11.1. A gateway reaches it two
-// ways, and every command takes `over` to say which:
+// ways, and every command takes "over" to say which:
 //
 //   usb   its router mode (ECM): the stick is the gateway's USB uplink and
 //         192.168.11.1 is that uplink's router (PulzrOS [ip] accessory).
@@ -17,9 +17,9 @@
 // 16-character cnonce. The codec has no randomness, so the cnonce is a digest
 // of the nonce and the count: the stick only needs it to differ.
 //
-// Adopting sets what Pulzr made for the run (`device.fresh`) on the stick: a
+// Adopting sets what Pulzr made for the run ("device.fresh") on the stick: a
 // hidden network named pz-<tag> with a new key, then a new admin password.
-// Each is given back (`wifi`, `login`) as soon as the stick took it, so a
+// Each is given back ("wifi", "login") as soon as the stick took it, so a
 // later step that fails never leaves the stick on secrets nobody kept.
 
 var REALM_PATH = '/cgi/xml_action.cgi';
@@ -225,7 +225,7 @@ Session.prototype.run = function (done) {
   return done(r);
 };
 
-// The answer to the step at `index` among the answered ones, when it is the
+// The answer to the step at "index" among the answered ones, when it is the
 // newest: what a codec gives back once, in the call right after the stick
 // took it.
 function newest(results, index) {
