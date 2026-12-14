@@ -14,6 +14,11 @@ class Stick {
     this.nc = 0;
     this.wifi = false;
     this.sets = [];
+    // Its LAN, and whether the answer to moving it is lost as its link restarts.
+    this.lan = '192.168.1.1';
+    this.dropLanAnswer = false;
+    // What the gateway answers ip.subnet.free with.
+    this.free = '172.31.3.1';
   }
 
   check(method, header) {
@@ -37,6 +42,9 @@ class Stick {
                   : { ok: false, error: 'the network was not found or refused the key' };
     }
     if (intent.op === 'ip.wifi.leave') { this.wifi = false; return { ok: true }; }
+    if (intent.op === 'ip.subnet.free') {
+      return { ok: true, subnet: this.free.replace(/1$/, '0/24'), address: this.free, mask: '255.255.255.0' };
+    }
     if (intent.via === 'wifi' && !this.wifi) return { ok: false, error: 'not joined' };
     const [path, query = ''] = intent.path.split('?');
     const q = Object.fromEntries(new URLSearchParams(query));
@@ -85,6 +93,11 @@ class Stick {
       }
       if (q.file === 'admin') this.login = { username: tag('router_username', b), password: tag('router_password', b) };
       if (q.file === 'usbc') this.settings.mode = tag('mode', b);
+      if (q.file === 'lan') {
+        this.lan = tag('ip', b);
+        this.dhcp = [tag('start', b), tag('end', b), tag('mask', b)];
+        if (this.dropLanAnswer) return { ok: false, error: 'the stick did not answer' };
+      }
       return ok('<RGW/>');
     }
     return { ok: true, status: 404, body: '' };
@@ -93,7 +106,7 @@ class Stick {
 
 // One command to the end, as Pulzr runs it: called again with each round's answers.
 function run(codec, stick, command, params = {}, device = {}) {
-  const ip = { command, params, device: { address: '192.168.11.1', name: 'Stick', ...device }, results: [] };
+  const ip = { command, params, device: { address: '192.168.1.1', name: 'Stick', ...device }, results: [] };
   const kept = { login: [], wifi: [] };
   for (let i = 0; i < 30; i++) {
     const out = codec.encodeDownlink({ ip });

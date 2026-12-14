@@ -24,7 +24,7 @@ person's, in the console.
 
 | Command | What |
 |---|---|
-| `stick.adopt` | Puts the stick on a hidden network named `pz-<tag>` with a new key, then a new admin password, both made by Pulzr for the run. Each is kept in Pulzr (the Wi-Fi network store and the accessory's login) as soon as the stick takes it. `password` if its admin password is not the factory one; `ssid` and `key` (its label's) to adopt one already in MBIM, over `wifi` |
+| `stick.adopt` | Puts the stick on a hidden network named `pz-<tag>` with a new key, then a new admin password, both made by Pulzr for the run. Each is kept in Pulzr (the Wi-Fi network store and the accessory's login) as soon as the stick takes it. Last, its LAN moves off 192.168.1.0/24 (as often the site's own) to a /24 the gateway routes nothing to (`ip.subnet.free`, from 172.31.0.0/16); the stick restarts its link, and the gateway's next lease tells Pulzr where it is. One already in 172.31.0.0/16 stays. `password` if its admin password is not the factory one; `ssid` and `key` (its label's) to adopt one already in MBIM, over `wifi` |
 | `usb.mode` | `mbim` or `router`. The stick restarts in the new mode |
 | `wifi.rotate` | A new Wi-Fi key, kept in Pulzr |
 | `status` | USB mode, whether it is connected, operator, APN, its cellular address, signal, SIM, firmware: its `state`, shown on the gateway's Backhaul. Run when it is attached |

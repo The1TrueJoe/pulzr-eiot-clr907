@@ -167,7 +167,17 @@ Session.prototype.open = function () {
                   : {op: 'ip.wifi.join', network: 'device', window_s: 180, label: 'join'};
     });
   }
-  s.steps.push(function () { return s.http('GET', '/login.cgi', {label: 'challenge'}); },
+  s.signIn();
+};
+
+// The challenge and the login, again after the admin password changes: the
+// stick checks each request against the password it has now.
+Session.prototype.signIn = function (login) {
+  var s = this;
+  s.steps.push(function () {
+    if (login) s.login = login;
+    return s.http('GET', '/login.cgi', {label: 'challenge'});
+  },
     function (r) {
       s.auth = challenge(r[r.length - 1]);
       if (!s.auth) return failed('the stick did not ask for a Digest login', 'unknown');
@@ -213,6 +223,9 @@ Session.prototype.run = function (done) {
     if (out.data) return out;
     if (asked < r.length) {
       var got = r[asked++];
+      // A step that ends the stick's own link (its LAN moving) may not see
+      // its answer; what follows reads the stick afresh.
+      if (!got.ok && this.steps[i].mayDrop) continue;
       if (!got.ok) return failed(got.error || 'a request failed', 'undeliverable');
       // The settings API answers 200; the login pages are read for what they say.
       if (out.op === 'ip.http' && out.path.indexOf('/xml_action.cgi') === 0 && got.status !== 200) {
@@ -235,6 +248,36 @@ function newest(results, index) {
   return results.length === index + 1;
 }
 
+// The stick's LAN out of the box (192.168.1.0/24) is as often the site's own,
+// so adoption ends by moving it to a /24 the gateway routes nothing to
+// (ip.subnet.free, from 172.31.0.0/16). The stick restarts its link to take
+// it, and the gateway's next lease and USB report tell Pulzr where it is.
+// One already there stays.
+var POOL = /^172\.31\.\d{1,3}\.1$/;
+
+function moveLan(s) {
+  var lan = null;
+  if (POOL.test(s.ip.device.address || '')) return function () { return lan; };
+  s.steps.push(function () { return {op: 'ip.subnet.free', label: 'free subnet'}; });
+  s.steps.push(function (r) {
+    var got = r[r.length - 1];
+    if (!POOL.test(got.address || '')) return failed('the gateway named no free subnet for the stick');
+    lan = got.address;
+    return null;
+  });
+  var set = function () {
+    var net = lan.replace(/\.1$/, '');
+    return s.http('POST', '/xml_action.cgi?method=set&module=duster&file=lan',
+                  {headers: {Authorization: s.digest('POST'), 'Content-Type': 'text/xml'}, label: 'set lan',
+                   timeout_ms: 20000,
+                   body: rgw({lan: {dhcp: {status: 1, start: net + '.100', end: net + '.200', lease_time: 86400},
+                                    dhcpv6server: 0, ip: lan, mask: '255.255.255.0'}})});
+  };
+  set.mayDrop = true;
+  s.steps.push(set);
+  return function () { return lan; };
+}
+
 function adopt(ip) {
   var s = new Session(ip), f = ip.device.fresh;
   var ssid = 'pz-' + f.tag;
@@ -242,9 +285,11 @@ function adopt(ip) {
   s.set('uapxb_wlan_security_settings', {wlan_security: {
     ssid: uniEncode(ssid), ssid_bcast: 0, mode: 'WPA2-PSK', 'WPA2-PSK': {key: f.wifi_key}}});
   s.set('admin', {management: {router_username: s.login.username, router_password: f.password}});
+  s.signIn({username: s.login.username, password: f.password});
+  var lan = moveLan(s);
   s.close();
   var out = s.run(function () {
-    return {data: {status: 'done', data: {ssid: ssid, hidden: true, over: s.over}},
+    return {data: {status: 'done', data: {ssid: ssid, hidden: true, over: s.over, lan: lan() || ip.device.address}},
             login: {username: s.login.username, password: f.password},
             wifi: {ssid: ssid, key: f.wifi_key, security: 'psk2', hidden: true}};
   });

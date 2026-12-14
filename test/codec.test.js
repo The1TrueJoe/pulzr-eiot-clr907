@@ -28,6 +28,42 @@ test('adopt hides the network, and keeps each secret as the stick takes it', () 
   assert.equal(s.status, 'done');
 });
 
+test('adopt moves the stick\'s LAN to a subnet the gateway routes nothing to', () => {
+  const stick = new Stick();
+  const r = run(codec, stick, 'stick.adopt', {}, { fresh: FRESH });
+  assert.equal(r.status, 'done');
+  assert.equal(stick.lan, '172.31.3.1');
+  assert.deepEqual(stick.dhcp, ['172.31.3.100', '172.31.3.200', '255.255.255.0']);
+  assert.equal(r.data.lan, '172.31.3.1');
+  assert.equal(stick.sets.at(-1), 'lan', 'the last thing it is told: the link restarts after');
+});
+
+test('its answer lost as the link restarts, adoption is still done', () => {
+  const stick = new Stick();
+  stick.dropLanAnswer = true;
+  const r = run(codec, stick, 'stick.adopt', {}, { fresh: FRESH });
+  assert.equal(r.status, 'done');
+  assert.equal(stick.lan, '172.31.3.1');
+});
+
+test('a stick already moved stays where it is', () => {
+  const stick = new Stick();
+  stick.lan = '172.31.1.1';
+  const r = run(codec, stick, 'stick.adopt', {}, { fresh: FRESH, address: '172.31.1.1' });
+  assert.equal(r.status, 'done');
+  assert.ok(!stick.sets.includes('lan'));
+  assert.equal(r.data.lan, '172.31.1.1');
+});
+
+test('no free subnet from the gateway fails adoption, with the secrets kept', () => {
+  const stick = new Stick();
+  stick.free = '';
+  const r = run(codec, stick, 'stick.adopt', {}, { fresh: FRESH });
+  assert.equal(r.status, 'failed');
+  assert.match(r.error, /no free subnet/);
+  assert.deepEqual(r.kept.login.at(-1), { username: 'admin', password: FRESH.password });
+});
+
 test('adopt with the factory login refused says so', () => {
   const stick = new Stick();
   stick.login.password = 'changed';
