@@ -70,5 +70,13 @@
         "over": {"type": "string", "enum": ["usb", "wifi"], "title": "Reach It Over", "default": "usb"}
       }
     }
+  },
+  {
+    "name": "lan.check",
+    "title": "Check Its LAN",
+    "role": "operator",
+    "remote": true,
+    "expirySeconds": 900,
+    "params": {"type": "object", "properties": {}}
   }
 ]
