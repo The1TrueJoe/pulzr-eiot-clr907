@@ -28,14 +28,27 @@ test('adopt hides the network, and keeps each secret as the stick takes it', () 
   assert.equal(s.status, 'done');
 });
 
-test('adopt moves the stick\'s LAN to a subnet the gateway routes nothing to', () => {
+test('adopt moves the stick\'s LAN where the gateway says when its own clashes', () => {
   const stick = new Stick();
   const r = run(codec, stick, 'stick.adopt', {}, { fresh: FRESH });
   assert.equal(r.status, 'done');
-  assert.equal(stick.lan, '172.31.3.1');
-  assert.deepEqual(stick.dhcp, ['172.31.3.100', '172.31.3.200', '255.255.255.0']);
-  assert.equal(r.data.lan, '172.31.3.1');
+  assert.deepEqual(stick.asked, ['acc:5e1f'], 'seeded by the accessory\'s key');
+  assert.equal(stick.lan, '198.18.77.1');
+  assert.deepEqual(stick.dhcp, ['198.18.77.100', '198.18.77.200', '255.255.255.0']);
+  assert.deepEqual([r.data.lan, r.data.moved, r.data.clash], ['198.18.77.1', true, stick.clash]);
   assert.equal(stick.sets.at(-1), 'lan', 'the last thing it is told: the link restarts after');
+});
+
+test('adopt leaves a LAN nothing clashes with, without signing in again', () => {
+  const stick = new Stick();
+  stick.clash = null;
+  const r = run(codec, stick, 'stick.adopt', {}, { fresh: FRESH });
+  assert.equal(r.status, 'done');
+  assert.equal(stick.lan, '192.168.1.1');
+  assert.ok(!stick.sets.includes('lan'));
+  assert.deepEqual([r.data.lan, r.data.moved], ['192.168.1.1', false]);
+  const n = run(codec, new Stick(), 'stick.adopt', {}, { fresh: FRESH }).rounds;
+  assert.ok(r.rounds < n, `${r.rounds} rounds, not ${n}`);
 });
 
 test('its answer lost as the link restarts, adoption is still done', () => {
@@ -43,25 +56,31 @@ test('its answer lost as the link restarts, adoption is still done', () => {
   stick.dropLanAnswer = true;
   const r = run(codec, stick, 'stick.adopt', {}, { fresh: FRESH });
   assert.equal(r.status, 'done');
-  assert.equal(stick.lan, '172.31.3.1');
+  assert.equal(stick.lan, '198.18.77.1');
 });
 
-test('a stick already moved stays where it is', () => {
-  const stick = new Stick();
-  stick.lan = '172.31.1.1';
-  const r = run(codec, stick, 'stick.adopt', {}, { fresh: FRESH, address: '172.31.1.1' });
-  assert.equal(r.status, 'done');
-  assert.ok(!stick.sets.includes('lan'));
-  assert.equal(r.data.lan, '172.31.1.1');
-});
-
-test('no free subnet from the gateway fails adoption, with the secrets kept', () => {
+test('no subnet from the gateway fails adoption, with the secrets kept', () => {
   const stick = new Stick();
   stick.free = '';
   const r = run(codec, stick, 'stick.adopt', {}, { fresh: FRESH });
   assert.equal(r.status, 'failed');
-  assert.match(r.error, /no free subnet/);
+  assert.match(r.error, /no subnet/);
   assert.deepEqual(r.kept.login.at(-1), { username: 'admin', password: FRESH.password });
+});
+
+test('lan.check asks the gateway, and signs in only to move', () => {
+  const stick = new Stick();
+  stick.clash = null;
+  stick.login.password = 'adopted';
+  const creds = { username: 'admin', password: 'adopted' };
+  const quiet = run(codec, stick, 'lan.check', {}, { credentials: creds });
+  assert.deepEqual([quiet.status, quiet.rounds, quiet.data.moved], ['done', 1, false]);
+  assert.equal(stick.session, false, 'never signed in');
+  stick.clash = '192.168.1.0/24 overlaps 192.168.1.0/24 (routed out of wlan0)';
+  const moved = run(codec, stick, 'lan.check', {}, { credentials: creds });
+  assert.deepEqual([moved.status, moved.data.lan, moved.data.moved], ['done', '198.18.77.1', true]);
+  assert.equal(stick.lan, '198.18.77.1');
+  assert.equal(run(codec, stick, 'lan.check', { over: 'wifi' }, { credentials: creds }).status, 'failed');
 });
 
 test('adopt with the factory login refused says so', () => {

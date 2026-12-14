@@ -6,6 +6,7 @@
     "address": "192.168.1.1",
     "status": "status",
     "adopt": "stick.adopt",
+    "subnet": "lan.check",
     "facts": [
       {"id": "mode", "title": "USB Mode"},
       {"id": "connected", "title": "Connected", "type": "bool"},

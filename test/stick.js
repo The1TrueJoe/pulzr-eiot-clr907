@@ -17,8 +17,11 @@ class Stick {
     // Its LAN, and whether the answer to moving it is lost as its link restarts.
     this.lan = '192.168.1.1';
     this.dropLanAnswer = false;
-    // What the gateway answers ip.subnet.free with.
-    this.free = '172.31.3.1';
+    // What the gateway answers ip.subnet.free with: the stick's own /24 when
+    // nothing clashes (clash null), else this.
+    this.free = '198.18.77.1';
+    this.clash = '192.168.1.0/24 overlaps 192.168.0.0/16 (192.168.1.1 is a router on the way out)';
+    this.asked = [];
   }
 
   check(method, header) {
@@ -43,7 +46,12 @@ class Stick {
     }
     if (intent.op === 'ip.wifi.leave') { this.wifi = false; return { ok: true }; }
     if (intent.op === 'ip.subnet.free') {
-      return { ok: true, subnet: this.free.replace(/1$/, '0/24'), address: this.free, mask: '255.255.255.0' };
+      this.asked.push(intent.seed);
+      if (!this.free) return { ok: true, subnet: '', address: '', mask: '' };
+      const same = !this.clash;
+      const at = same ? this.lan : this.free;
+      return { ok: true, subnet: at.replace(/1$/, '0/24'), address: at, mask: '255.255.255.0', same,
+               ...(same ? {} : { clash: this.clash }) };
     }
     if (intent.via === 'wifi' && !this.wifi) return { ok: false, error: 'not joined' };
     const [path, query = ''] = intent.path.split('?');
@@ -106,7 +114,7 @@ class Stick {
 
 // One command to the end, as Pulzr runs it: called again with each round's answers.
 function run(codec, stick, command, params = {}, device = {}) {
-  const ip = { command, params, device: { address: '192.168.1.1', name: 'Stick', ...device }, results: [] };
+  const ip = { command, params, device: { address: stick.lan, name: 'Stick', eui: 'acc:5e1f', ...device }, results: [] };
   const kept = { login: [], wifi: [] };
   for (let i = 0; i < 30; i++) {
     const out = codec.encodeDownlink({ ip });

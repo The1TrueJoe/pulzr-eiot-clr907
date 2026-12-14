@@ -192,6 +192,15 @@ Session.prototype.signIn = function (login) {
     });
 };
 
+// The steps from "from" on, as they are now, ask nothing while skip() says so.
+Session.prototype.skipFrom = function (from, skip) {
+  for (var i = from; i < this.steps.length; i++) {
+    (function (steps, i, step) {
+      steps[i] = function (r) { return skip() ? null : step(r); };
+    })(this.steps, i, this.steps[i]);
+  }
+};
+
 Session.prototype.get = function (file) {
   var s = this;
   s.steps.push(function () {
@@ -249,33 +258,46 @@ function newest(results, index) {
 }
 
 // The stick's LAN out of the box (192.168.1.0/24) is as often the site's own,
-// so adoption ends by moving it to a /24 the gateway routes nothing to
-// (ip.subnet.free, from 172.31.0.0/16). The stick restarts its link to take
-// it, and the gateway's next lease and USB report tell Pulzr where it is.
-// One already there stays.
-var POOL = /^172\.31\.\d{1,3}\.1$/;
-
+// and its subnet is a connected route on the gateway, which would shadow the
+// site's network of the same prefix. The gateway knows what it can see of
+// the networks around it (ip.subnet.free): the stick stays where it is when
+// nothing clashes, and otherwise moves where the gateway says. The stick
+// restarts its link to take it, and the gateway's next lease and USB report
+// tell Pulzr where it is.
 function moveLan(s) {
   var lan = null;
-  if (POOL.test(s.ip.device.address || '')) return function () { return lan; };
-  s.steps.push(function () { return {op: 'ip.subnet.free', label: 'free subnet'}; });
+  s.steps.push(function () { return {op: 'ip.subnet.free', seed: s.ip.device.eui || '', label: 'subnet'}; });
   s.steps.push(function (r) {
     var got = r[r.length - 1];
-    if (!POOL.test(got.address || '')) return failed('the gateway named no free subnet for the stick');
-    lan = got.address;
+    if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}\.1$/.test(got.address || '')) {
+      return failed('the gateway named no subnet for the stick');
+    }
+    lan = {address: got.address, moved: !got.same, clash: got.clash || null};
     return null;
   });
+  return function () { return lan; };
+}
+
+// The stick told its new LAN: the last thing it hears, since it restarts its
+// link to take it. Steps before it that `skip()` says to pass ask nothing.
+function setLan(s, lan) {
   var set = function () {
-    var net = lan.replace(/\.1$/, '');
+    var l = lan();
+    if (!l || !l.moved) return null;
+    var net = l.address.replace(/\.1$/, '');
     return s.http('POST', '/xml_action.cgi?method=set&module=duster&file=lan',
                   {headers: {Authorization: s.digest('POST'), 'Content-Type': 'text/xml'}, label: 'set lan',
                    timeout_ms: 20000,
                    body: rgw({lan: {dhcp: {status: 1, start: net + '.100', end: net + '.200', lease_time: 86400},
-                                    dhcpv6server: 0, ip: lan, mask: '255.255.255.0'}})});
+                                    dhcpv6server: 0, ip: l.address, mask: '255.255.255.0'}})});
   };
   set.mayDrop = true;
   s.steps.push(set);
-  return function () { return lan; };
+}
+
+function lanData(lan, before) {
+  var l = lan();
+  return l ? {lan: l.address, moved: l.moved, clash: l.clash} : {lan: before, moved: false, clash: null};
 }
 
 function adopt(ip) {
@@ -285,11 +307,18 @@ function adopt(ip) {
   s.set('uapxb_wlan_security_settings', {wlan_security: {
     ssid: uniEncode(ssid), ssid_bcast: 0, mode: 'WPA2-PSK', 'WPA2-PSK': {key: f.wifi_key}}});
   s.set('admin', {management: {router_username: s.login.username, router_password: f.password}});
-  s.signIn({username: s.login.username, password: f.password});
-  var lan = moveLan(s);
+  // Over its Wi-Fi (a stick already in MBIM) it has no LAN on the gateway.
+  var lan = function () { return null; };
+  if (s.over === 'usb') {
+    lan = moveLan(s);
+    var signedIn = s.steps.length;
+    s.signIn({username: s.login.username, password: f.password});
+    s.skipFrom(signedIn, function () { var l = lan(); return l && !l.moved; });
+    setLan(s, lan);
+  }
   s.close();
   var out = s.run(function () {
-    return {data: {status: 'done', data: {ssid: ssid, hidden: true, over: s.over, lan: lan() || ip.device.address}},
+    return {data: {status: 'done', data: Object.assign({ssid: ssid, hidden: true, over: s.over}, lanData(lan, ip.device.address))},
             login: {username: s.login.username, password: f.password},
             wifi: {ssid: ssid, key: f.wifi_key, security: 'psk2', hidden: true}};
   });
@@ -304,6 +333,20 @@ function adopt(ip) {
     out.login = {username: s.login.username, password: f.password};
   }
   return out;
+}
+
+// After an uplink changes, a subnet that was clear may not be: asked by Pulzr
+// (the accessory's `subnet` command). Signs in only when the stick must move.
+function lanCheck(ip) {
+  var s = new Session(ip);
+  if (s.over !== 'usb') return failed('the stick\'s LAN is reached over USB', 'invalid');
+  var lan = moveLan(s), from = s.steps.length;
+  s.signIn();
+  s.skipFrom(from, function () { var l = lan(); return l && !l.moved; });
+  setLan(s, lan);
+  return s.run(function () {
+    return {data: {status: 'done', data: lanData(lan, ip.device.address)}};
+  });
 }
 
 function usbMode(ip) {
@@ -385,7 +428,7 @@ function reboot(ip) {
 }
 
 var COMMANDS = {'stick.adopt': adopt, 'usb.mode': usbMode, 'wifi.rotate': rotate, 'status': status,
-                'stick.reboot': reboot};
+                'stick.reboot': reboot, 'lan.check': lanCheck};
 
 function encodeDownlink(input) {
   var ip = input.ip, fn = COMMANDS[ip.command];
