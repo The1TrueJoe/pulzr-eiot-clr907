@@ -8,7 +8,7 @@
     "params": {
       "type": "object",
       "properties": {
-        "over": {"type": "string", "enum": ["usb", "wifi"], "title": "Reach It Over", "default": "usb"},
+        "over": {"type": "string", "enum": ["usb", "wifi"], "enumTitles": ["USB", "Wi-Fi"], "title": "Reach It Over", "default": "usb"},
         "ssid": {"type": "string", "title": "Its Wi-Fi Name", "maxLength": 32},
         "key": {"type": "string", "title": "Its Wi-Fi Key", "secret": true, "minLength": 8, "maxLength": 63},
         "password": {"type": "string", "title": "Its Admin Password", "secret": true, "maxLength": 20}
@@ -27,7 +27,7 @@
       "required": ["mode"],
       "properties": {
         "mode": {"type": "string", "enum": ["mbim", "router"], "enumTitles": ["MBIM", "Router"], "title": "Mode"},
-        "over": {"type": "string", "enum": ["usb", "wifi"], "title": "Reach It Over", "default": "usb"}
+        "over": {"type": "string", "enum": ["usb", "wifi"], "enumTitles": ["USB", "Wi-Fi"], "title": "Reach It Over", "default": "usb"}
       }
     }
   },
@@ -40,7 +40,7 @@
     "params": {
       "type": "object",
       "properties": {
-        "over": {"type": "string", "enum": ["usb", "wifi"], "title": "Reach It Over", "default": "usb"}
+        "over": {"type": "string", "enum": ["usb", "wifi"], "enumTitles": ["USB", "Wi-Fi"], "title": "Reach It Over", "default": "usb"}
       }
     }
   },
@@ -53,7 +53,7 @@
     "params": {
       "type": "object",
       "properties": {
-        "over": {"type": "string", "enum": ["usb", "wifi"], "title": "Reach It Over", "default": "usb"}
+        "over": {"type": "string", "enum": ["usb", "wifi"], "enumTitles": ["USB", "Wi-Fi"], "title": "Reach It Over", "default": "usb"}
       }
     }
   },
@@ -67,7 +67,7 @@
     "params": {
       "type": "object",
       "properties": {
-        "over": {"type": "string", "enum": ["usb", "wifi"], "title": "Reach It Over", "default": "usb"}
+        "over": {"type": "string", "enum": ["usb", "wifi"], "enumTitles": ["USB", "Wi-Fi"], "title": "Reach It Over", "default": "usb"}
       }
     }
   },
