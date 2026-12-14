@@ -54,6 +54,13 @@ npm test
 from the server's side. The commands were also run against a real stick on a
 Raspberry Pi gateway.
 
+`tests.json` holds Pulzr's test vectors: status, and adoption with and without
+a LAN clash, each with the stand-in's answers in the order the codec asks for
+them. [pulzr-codec](https://github.com/pulzar-net/pulzr-codec) runs them in
+the runtime Pulzr runs the codec in, here with `pulzr-codec test .` and on
+every push in GitHub Actions; Pulzr deploys a push when its runs pass. After
+changing the codec or the stand-in, `npm run vectors` records them again.
+
 ## License
 
 MIT

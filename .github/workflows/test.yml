@@ -9,9 +9,16 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm ci
       - run: npm test
+  # tests.json in the runtime Pulzr runs the codec in. Pulzr deploys a push
+  # when this run and the one above pass.
+  codec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pulzar-net/pulzr-codec@v0.2.0

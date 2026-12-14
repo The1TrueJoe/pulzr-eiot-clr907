@@ -1,0 +1,222 @@
+[
+  {
+    "name": "status, over USB",
+    "command": "status",
+    "device": {
+      "address": "192.168.1.1",
+      "name": "Stick",
+      "eui": "acc:5e1f"
+    },
+    "results": [
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {
+          "www-authenticate": "Digest realm=\"Highwmg\", nonce=\"a1b2c3d4e5f60718\", qop=\"auth\"",
+          "server": "Mongoose/3.0"
+        },
+        "body": ""
+      },
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {},
+        "body": "HTTP/1.1 200 OK\nContent-Type: text/html\n"
+      },
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {},
+        "body": "<RGW><usbc><usb_driver>18</usb_driver><mode>ecmdetectos</mode></usbc></RGW>"
+      },
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {},
+        "body": "<RGW><sysinfo><version_num>CLR907_V2_NA-V6.4.3y</version_num></sysinfo><wan><wan_link_status>Connected</wan_link_status><network_name>1nce.net</network_name><roaming_network_name>T-Mobile</roaming_network_name><rssi>45</rssi><cellular><sim_status>0</sim_status><pin_status>0</pin_status><pdp_context_list><Item><ipv4>10.129.0.215</ipv4></Item></pdp_context_list></cellular></wan></RGW>"
+      }
+    ],
+    "expect": {
+      "status": "done",
+      "data": {
+        "mode": "router",
+        "connected": true,
+        "operator": "T-Mobile",
+        "apn": "1nce.net",
+        "address": "10.129.0.215",
+        "signal": 45,
+        "sim_ready": true,
+        "firmware": "CLR907_V2_NA-V6.4.3y"
+      },
+      "state": {
+        "mode": "router",
+        "connected": true,
+        "operator": "T-Mobile",
+        "apn": "1nce.net",
+        "address": "10.129.0.215",
+        "signal": 45,
+        "sim_ready": true,
+        "firmware": "CLR907_V2_NA-V6.4.3y"
+      },
+      "login": null,
+      "wifi": null
+    }
+  },
+  {
+    "name": "adopt, its LAN clashing with nothing",
+    "command": "stick.adopt",
+    "device": {
+      "address": "192.168.1.1",
+      "name": "Stick",
+      "eui": "acc:5e1f",
+      "fresh": {
+        "password": "Pw7kQ2mR9xT4vB6n",
+        "wifi_key": "Wk3hJ8pL5sD2fG9cV4bN7mQx",
+        "tag": "3fa1c2"
+      }
+    },
+    "results": [
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {
+          "www-authenticate": "Digest realm=\"Highwmg\", nonce=\"a1b2c3d4e5f60718\", qop=\"auth\"",
+          "server": "Mongoose/3.0"
+        },
+        "body": ""
+      },
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {},
+        "body": "HTTP/1.1 200 OK\nContent-Type: text/html\n"
+      },
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {},
+        "body": "<RGW/>"
+      },
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {},
+        "body": "<RGW/>"
+      },
+      {
+        "ok": true,
+        "subnet": "192.168.1.0/24",
+        "address": "192.168.1.1",
+        "mask": "255.255.255.0",
+        "same": true
+      }
+    ],
+    "expect": {
+      "status": "done",
+      "data": {
+        "lan": "192.168.1.1",
+        "moved": false
+      },
+      "login": {
+        "username": "admin",
+        "password": "Pw7kQ2mR9xT4vB6n"
+      },
+      "wifi": {
+        "ssid": "pz-3fa1c2",
+        "key": "Wk3hJ8pL5sD2fG9cV4bN7mQx",
+        "security": "psk2",
+        "hidden": true
+      }
+    }
+  },
+  {
+    "name": "adopt, its LAN moved off a clash",
+    "command": "stick.adopt",
+    "device": {
+      "address": "192.168.1.1",
+      "name": "Stick",
+      "eui": "acc:5e1f",
+      "fresh": {
+        "password": "Pw7kQ2mR9xT4vB6n",
+        "wifi_key": "Wk3hJ8pL5sD2fG9cV4bN7mQx",
+        "tag": "3fa1c2"
+      }
+    },
+    "results": [
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {
+          "www-authenticate": "Digest realm=\"Highwmg\", nonce=\"a1b2c3d4e5f60718\", qop=\"auth\"",
+          "server": "Mongoose/3.0"
+        },
+        "body": ""
+      },
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {},
+        "body": "HTTP/1.1 200 OK\nContent-Type: text/html\n"
+      },
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {},
+        "body": "<RGW/>"
+      },
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {},
+        "body": "<RGW/>"
+      },
+      {
+        "ok": true,
+        "subnet": "198.18.77.0/24",
+        "address": "198.18.77.1",
+        "mask": "255.255.255.0",
+        "same": false,
+        "clash": "192.168.1.0/24 overlaps 192.168.0.0/16 (192.168.1.1 is a router on the way out)"
+      },
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {
+          "www-authenticate": "Digest realm=\"Highwmg\", nonce=\"a1b2c3d4e5f60718\", qop=\"auth\"",
+          "server": "Mongoose/3.0"
+        },
+        "body": ""
+      },
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {},
+        "body": "HTTP/1.1 200 OK\nContent-Type: text/html\n"
+      },
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {},
+        "body": "<RGW/>"
+      }
+    ],
+    "expect": {
+      "status": "done",
+      "data": {
+        "lan": "198.18.77.1",
+        "moved": true,
+        "clash": "192.168.1.0/24 overlaps 192.168.0.0/16 (192.168.1.1 is a router on the way out)"
+      },
+      "login": {
+        "username": "admin",
+        "password": "Pw7kQ2mR9xT4vB6n"
+      },
+      "wifi": {
+        "ssid": "pz-3fa1c2",
+        "key": "Wk3hJ8pL5sD2fG9cV4bN7mQx",
+        "security": "psk2",
+        "hidden": true
+      }
+    }
+  }
+]
