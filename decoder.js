@@ -2,11 +2,13 @@
 // is plugged into, driven by Pulzr through it (Pulzr docs, "Gateway
 // accessories").
 //
-// The stick runs its own web server at 192.168.11.1. A gateway reaches it two
-// ways, and every command takes "over" to say which:
+// The stick runs its own web server at its LAN's first address, 192.168.1.1 out
+// of the box. A gateway reaches it two ways, and every command takes "over" to
+// say which:
 //
 //   usb   its router mode (ECM): the stick is the gateway's USB uplink and
-//         192.168.11.1 is that uplink's router (PulzrOS [ip] accessory).
+//         that uplink's router is the stick (PulzrOS [ip] accessory, and the
+//         address Pulzr has for it, from the gateway's USB report).
 //   wifi  its modem mode (MBIM): USB carries only the modem, so the gateway
 //         joins the stick's own hidden Wi-Fi for the round (ip.wifi.join,
 //         its network from Pulzr's store) and leaves at the end.

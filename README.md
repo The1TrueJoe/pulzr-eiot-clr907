@@ -5,14 +5,15 @@ USB LTE stick. Plugged into a PulzrOS gateway, it is part of that gateway, not
 a device: offered on the gateway's **Backhaul** page by its USB id, attached
 there, then adopted and set up from Pulzr, with nothing of it on the gateway.
 
-The stick is a small router with its own web server at `192.168.11.1`. Its
+The stick is a small router with its own web server at `192.168.1.1` out of
+the box (the gateway reports where it is, if it was set to another LAN). Its
 codec (`decoder.js`) runs in Pulzr and turns each command into the HTTP
 requests the gateway makes for it (Pulzr docs, "Gateway accessories"). The
 gateway reaches it one of two ways, which every command's `over` picks:
 
 | `over` | Stick's USB mode | How |
 |---|---|---|
-| `usb` | router (CDC-ECM) | the stick is the gateway's USB uplink, and `192.168.11.1` its router |
+| `usb` | router (CDC-ECM) | the stick is the gateway's USB uplink, and its router |
 | `wifi` | MBIM | USB carries only the modem, so the gateway joins the stick's hidden Wi-Fi for the round, with the key Pulzr keeps for it, and leaves |
 
 ## Commands

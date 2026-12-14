@@ -3,7 +3,7 @@
   "accessory": {
     "role": "uplink",
     "usb": [{"vid": "1286", "pid": "4e3c"}],
-    "address": "192.168.11.1",
+    "address": "192.168.1.1",
     "status": "status",
     "adopt": "stick.adopt",
     "facts": [
