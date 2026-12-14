@@ -23,7 +23,10 @@
 // Adopting sets what Pulzr made for the run ("device.fresh") on the stick: a
 // hidden network named pz-<tag> with a new key, then a new admin password.
 // Each is given back ("wifi", "login") as soon as the stick took it, so a
-// later step that fails never leaves the stick on secrets nobody kept.
+// later step that fails never leaves the stick on secrets nobody kept. Over
+// USB it then asks the gateway whether the stick's LAN clashes with a network
+// around it, and moves the LAN if so (moveLan below); lan.check asks the same
+// again when Pulzr sees the gateway's uplinks change.
 
 var REALM_PATH = '/cgi/xml_action.cgi';
 var XML_HEAD = '<?xml version="1.0" encoding="US-ASCII"?> ';
