@@ -397,6 +397,16 @@ function rotate(ip) {
   return out;
 }
 
+// The SIM's ICCID as the stick's home page shows it: 20 digits ending in F
+// (the card's padding) cut to 19. Pulzr binds its gateway's SIM to it, which
+// the gateway cannot read through a stick in router mode.
+function iccid(v) {
+  if (typeof v !== 'string') return null;
+  v = v.trim();
+  if (v.length === 20 && /[Ff]$/.test(v)) v = v.slice(0, 19);
+  return /^[0-9]{18,22}$/.test(v) ? v : null;
+}
+
 function status(ip) {
   var s = new Session(ip);
   s.open();
@@ -419,6 +429,7 @@ function status(ip) {
       address: at(['wan', 'cellular', 'pdp_context_list', 'Item', 'ipv4']),
       signal: isNaN(signal) ? null : signal,
       sim_ready: at(['wan', 'cellular', 'sim_status']) === '0' && at(['wan', 'cellular', 'pin_status']) === '0',
+      iccid: iccid(at(['wan', 'ICCID'])),
       firmware: st ? find(st, ['sysinfo', 'version_num']) : null};
     // `state`: what its gateway's Backhaul shows of it (device.json facts).
     return {data: {status: 'done', data: now, state: now}};

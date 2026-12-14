@@ -83,7 +83,7 @@ class Stick {
     }
     if (q.method === 'get' && q.file === 'status2') {
       return ok('<RGW><sysinfo><version_num>CLR907_V2_NA-V6.4.3y</version_num></sysinfo><wan>'
-        + '<wan_link_status>Connected</wan_link_status><network_name>1nce.net</network_name>'
+        + '<ICCID>8988228066600010001F</ICCID><wan_link_status>Connected</wan_link_status><network_name>1nce.net</network_name>'
         + '<roaming_network_name>T-Mobile</roaming_network_name><rssi>45</rssi><cellular><sim_status>0</sim_status>'
         + '<pin_status>0</pin_status><pdp_context_list><Item><ipv4>10.129.0.215</ipv4></Item></pdp_context_list>'
         + '</cellular></wan></RGW>');

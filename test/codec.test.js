@@ -9,7 +9,7 @@ test('status, over USB', () => {
   const r = run(codec, new Stick(), 'status');
   assert.equal(r.status, 'done');
   assert.deepEqual(r.data, { mode: 'router', connected: true, operator: 'T-Mobile', apn: '1nce.net',
-    address: '10.129.0.215', signal: 45, sim_ready: true, firmware: 'CLR907_V2_NA-V6.4.3y' });
+    address: '10.129.0.215', signal: 45, sim_ready: true, iccid: '8988228066600010001', firmware: 'CLR907_V2_NA-V6.4.3y' });
   assert.deepEqual(r.state, r.data, 'what it is now, for its gateway\'s Backhaul');
 });
 

@@ -15,6 +15,7 @@
       {"id": "address", "title": "Cellular Address"},
       {"id": "signal", "title": "Signal", "type": "number"},
       {"id": "sim_ready", "title": "SIM Ready", "type": "bool"},
+      {"id": "iccid", "title": "ICCID"},
       {"id": "firmware", "title": "Firmware"}
     ]
   }
