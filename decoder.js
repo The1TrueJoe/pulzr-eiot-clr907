@@ -358,6 +358,9 @@ function usbMode(ip) {
   s.open();
   s.get('usbc');
   s.set('usbc', {usbc: {mode: mode}});
+  // The stick restarts into the new mode as it takes it, so the answer may
+  // never come: its USB LAN (or Wi-Fi) goes with it.
+  s.steps[s.steps.length - 1].mayDrop = true;
   s.close();
   return s.run(function (r) {
     var before = parse(r[r.length - (s.over === 'wifi' ? 3 : 2)]);

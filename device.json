@@ -2,7 +2,7 @@
   "transport": "ip",
   "accessory": {
     "role": "uplink",
-    "usb": [{"vid": "1286", "pid": "4e3c"}],
+    "usb": [{"vid": "1286", "pid": "4e3c"}, {"vid": "2ecc", "pid": "3013"}],
     "address": "192.168.1.1",
     "status": "status",
     "adopt": "stick.adopt",
