@@ -9,7 +9,8 @@ test('status, over USB', () => {
   const r = run(codec, new Stick(), 'status');
   assert.equal(r.status, 'done');
   assert.deepEqual(r.data, { mode: 'router', connected: true, operator: 'T-Mobile', apn: '1nce.net',
-    address: '10.129.0.215', signal: 45, sim_ready: true, iccid: '8988228066600010001', firmware: 'CLR907_V2_NA-V6.4.3y' });
+    address: '10.129.0.215', signal: 45, sim_ready: true, iccid: '8988228066600010001', firmware: 'CLR907_V2_NA-V6.4.3y',
+    wifi_radio: true });
   assert.deepEqual(r.state, r.data, 'what it is now, for its gateway\'s Backhaul');
 });
 
@@ -141,3 +142,40 @@ test('reboot, and an unknown command', () => {
   assert.equal(run(codec, stick, 'nope').reason, 'unknown');
 });
 
+
+test('its Wi-Fi radio off, then back on with the settings it had', () => {
+  const stick = new Stick();
+  stick.radio.channel = '11';
+  const off = run(codec, stick, 'wifi.radio', { on: false });
+  assert.equal(off.status, 'done');
+  assert.deepEqual(off.data, { wifi_radio: false });
+  assert.deepEqual(stick.radioSets, [{ wlan_enable: '0' }], 'off is wlan_enable alone, as its own page sends it');
+  assert.equal(run(codec, stick, 'status').data.wifi_radio, false);
+  const on = run(codec, stick, 'wifi.radio', { on: true });
+  assert.deepEqual(on.data, { wifi_radio: true });
+  assert.deepEqual(stick.radioSets[1], { wlan_enable: '1', net_mode: '4', channel: '11', bandwidth: '1',
+    max_clients: '10', ap_isolate: '0' });
+  assert.equal(run(codec, stick, 'status').data.wifi_radio, true);
+});
+
+test('the radio is never switched where its Wi-Fi is the way in', () => {
+  const stick = new Stick();
+  stick.settings.mode = 'mbim';
+  const mbim = run(codec, stick, 'wifi.radio', { on: false });
+  assert.deepEqual([mbim.status, mbim.reason], ['failed', 'invalid']);
+  assert.match(mbim.error, /MBIM/);
+  stick.settings.mode = 'ecmdetectos';
+  assert.equal(run(codec, stick, 'wifi.radio', { on: false, over: 'wifi' }).reason, 'invalid');
+  assert.equal(run(codec, stick, 'wifi.radio', {}).reason, 'invalid', 'on is a boolean, not left out');
+  assert.deepEqual(stick.radioSets, [], 'nothing set');
+});
+
+test('no MBIM while its radio is off', () => {
+  const stick = new Stick();
+  run(codec, stick, 'wifi.radio', { on: false });
+  const r = run(codec, stick, 'usb.mode', { mode: 'mbim' });
+  assert.deepEqual([r.status, r.reason], ['failed', 'invalid']);
+  assert.match(r.error, /radio is off/);
+  assert.equal(stick.settings.mode, 'ecmdetectos', 'still router');
+  assert.deepEqual(run(codec, stick, 'usb.mode', { mode: 'router' }).status, 'done', 'router needs no radio');
+});

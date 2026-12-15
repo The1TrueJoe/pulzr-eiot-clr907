@@ -16,7 +16,8 @@
       {"id": "signal", "title": "Signal", "type": "number"},
       {"id": "sim_ready", "title": "SIM Ready", "type": "bool"},
       {"id": "iccid", "title": "ICCID"},
-      {"id": "firmware", "title": "Firmware"}
+      {"id": "firmware", "title": "Firmware"},
+      {"id": "wifi_radio", "title": "Wi-Fi Radio", "type": "bool"}
     ]
   }
 }

@@ -34,6 +34,12 @@
         "status": 200,
         "headers": {},
         "body": "<RGW><sysinfo><version_num>CLR907_V2_NA-V6.4.3y</version_num></sysinfo><wan><ICCID>8988228066600010001F</ICCID><wan_link_status>Connected</wan_link_status><network_name>1nce.net</network_name><roaming_network_name>T-Mobile</roaming_network_name><rssi>45</rssi><cellular><sim_status>0</sim_status><pin_status>0</pin_status><pdp_context_list><Item><ipv4>10.129.0.215</ipv4></Item></pdp_context_list></cellular></wan></RGW>"
+      },
+      {
+        "ok": true,
+        "status": 200,
+        "headers": {},
+        "body": "<RGW><wlan_settings><wlan_enable>1</wlan_enable><net_mode>4</net_mode><channel>6</channel><bandwidth>1</bandwidth><max_clients>10</max_clients><ap_isolate>0</ap_isolate><first_channel>1</first_channel><last_channel>11</last_channel><only_20m>0</only_20m></wlan_settings></RGW>"
       }
     ],
     "expect": {
@@ -47,7 +53,8 @@
         "signal": 45,
         "sim_ready": true,
         "iccid": "8988228066600010001",
-        "firmware": "CLR907_V2_NA-V6.4.3y"
+        "firmware": "CLR907_V2_NA-V6.4.3y",
+        "wifi_radio": true
       },
       "state": {
         "mode": "router",
@@ -58,7 +65,8 @@
         "signal": 45,
         "sim_ready": true,
         "iccid": "8988228066600010001",
-        "firmware": "CLR907_V2_NA-V6.4.3y"
+        "firmware": "CLR907_V2_NA-V6.4.3y",
+        "wifi_radio": true
       },
       "login": null,
       "wifi": null

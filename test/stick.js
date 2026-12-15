@@ -22,6 +22,9 @@ class Stick {
     this.free = '198.18.77.1';
     this.clash = '192.168.1.0/24 overlaps 192.168.0.0/16 (192.168.1.1 is a router on the way out)';
     this.asked = [];
+    // Its Wi-Fi radio's settings page (uapxb_wlan_basic_settings), and each set of it.
+    this.radio = { wlan_enable: '1', net_mode: '4', channel: '6', bandwidth: '1', max_clients: '10', ap_isolate: '0' };
+    this.radioSets = [];
   }
 
   check(method, header) {
@@ -81,6 +84,10 @@ class Stick {
       return ok(`<RGW><wlan_security><ssid>${enc(this.settings.ssid)}</ssid><ssid_bcast>${this.settings.bcast}`
         + `</ssid_bcast><mode>WPA2-PSK</mode><WPA2-PSK><key>${this.settings.key}</key></WPA2-PSK></wlan_security></RGW>`);
     }
+    if (q.method === 'get' && q.file === 'uapxb_wlan_basic_settings') {
+      return ok('<RGW><wlan_settings>' + Object.entries(this.radio).map(([k, v]) => `<${k}>${v}</${k}>`).join('')
+        + '<first_channel>1</first_channel><last_channel>11</last_channel><only_20m>0</only_20m></wlan_settings></RGW>');
+    }
     if (q.method === 'get' && q.file === 'status2') {
       return ok('<RGW><sysinfo><version_num>CLR907_V2_NA-V6.4.3y</version_num></sysinfo><wan>'
         + '<ICCID>8988228066600010001F</ICCID><wan_link_status>Connected</wan_link_status><network_name>1nce.net</network_name>'
@@ -101,6 +108,12 @@ class Stick {
       }
       if (q.file === 'admin') this.login = { username: tag('router_username', b), password: tag('router_password', b) };
       if (q.file === 'usbc') this.settings.mode = tag('mode', b);
+      if (q.file === 'uapxb_wlan_basic_settings') {
+        // As the stick's own page sends it: wlan_enable alone to switch off, all of them to switch on.
+        const sent = Object.fromEntries([...b.matchAll(/<(\w+)>([^<]*)<\/\1>/g)].map((m) => [m[1], m[2]]));
+        this.radioSets.push(sent);
+        Object.assign(this.radio, sent);
+      }
       if (q.file === 'lan') {
         this.lan = tag('ip', b);
         this.dhcp = [tag('start', b), tag('end', b), tag('mask', b)];

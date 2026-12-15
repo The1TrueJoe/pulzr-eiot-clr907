@@ -72,6 +72,20 @@
     }
   },
   {
+    "name": "wifi.radio",
+    "title": "Wi-Fi Radio",
+    "role": "owner",
+    "remote": true,
+    "expirySeconds": 900,
+    "params": {
+      "type": "object",
+      "required": ["on"],
+      "properties": {
+        "on": {"type": "boolean", "title": "On"}
+      }
+    }
+  },
+  {
     "name": "lan.check",
     "title": "Check Its LAN",
     "role": "operator",

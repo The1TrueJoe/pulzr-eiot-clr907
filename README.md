@@ -27,7 +27,8 @@ person's, in the console.
 | `stick.adopt` | Puts the stick on a hidden network named `pz-<tag>` with a new key, then a new admin password, both made by Pulzr for the run. Each is kept in Pulzr (the Wi-Fi network store and the accessory's login) as soon as the stick takes it. Last, over USB, the gateway says whether the stick's LAN clashes with any network it can find (`ip.subnet.free`); if it does, the stick's LAN moves to the /24 the gateway names, the stick restarts its link, and the gateway's next lease tells Pulzr where it is. `password` if its admin password is not the factory one; `ssid` and `key` (its label's) to adopt one already in MBIM, over `wifi` |
 | `usb.mode` | `mbim` or `router`. The stick restarts in the new mode |
 | `wifi.rotate` | A new Wi-Fi key, kept in Pulzr |
-| `status` | USB mode, whether it is connected, operator, APN, its cellular address, signal, SIM, firmware: its `state`, shown on the gateway's Backhaul. Run when it is attached |
+| `status` | USB mode, whether it is connected, operator, APN, its cellular address, signal, SIM, firmware, whether its Wi-Fi radio is on: its `state`, shown on the gateway's Backhaul. Run when it is attached |
+| `wifi.radio` | `on` true or false: its Wi-Fi radio off, or back on with the settings it had. A stick that is its gateway's USB uplink needs no hotspot. USB only, and refused in MBIM, where its Wi-Fi is the only way in; `usb.mode` will not go to MBIM while the radio is off |
 | `stick.reboot` | Restarts it |
 | `lan.check` | Asks the gateway whether the stick's LAN now clashes with a network it can find, and moves it if so, signing in only then. Pulzr asks it when one of the gateway's uplinks changes (`accessory.subnet`). USB only |
 

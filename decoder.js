@@ -356,6 +356,19 @@ function usbMode(ip) {
   var mode = ip.params.mode === 'mbim' ? 'mbim' : 'ecmdetectos';
   var s = new Session(ip);
   s.open();
+  // In MBIM its Wi-Fi is the only way in: a stick whose radio is off would
+  // leave nothing to reach it by.
+  if (mode === 'mbim' && s.over === 'usb') {
+    s.get('uapxb_wlan_basic_settings');
+    s.steps.push(function (r) {
+      var doc = parse(r[r.length - 1]);
+      if (doc && find(doc, ['wlan_settings', 'wlan_enable']) === '0') {
+        return failed('its Wi-Fi radio is off, and in MBIM that is the only way in: turn the radio on first',
+                      'invalid');
+      }
+      return null;
+    });
+  }
   s.get('usbc');
   s.set('usbc', {usbc: {mode: mode}});
   // The stick restarts into the new mode as it takes it, so the answer may
@@ -412,11 +425,13 @@ function status(ip) {
   s.open();
   s.get('usbc');
   s.get('status2');
+  s.get('uapxb_wlan_basic_settings');
   s.close();
   return s.run(function (r) {
     var off = s.over === 'wifi' ? 1 : 0;
     var now;
-    var usbc = parse(r[r.length - 2 - off]), st = parse(r[r.length - 1 - off]);
+    var usbc = parse(r[r.length - 3 - off]), st = parse(r[r.length - 2 - off]), wl = parse(r[r.length - 1 - off]);
+    var radio = wl ? find(wl, ['wlan_settings', 'wlan_enable']) : null;
     var mode = usbc ? find(usbc, ['usbc', 'mode']) : null;
     function at(path) { return st ? find(st, path) : null; }
     var signal = parseInt(at(['wan', 'rssi']), 10);
@@ -430,10 +445,52 @@ function status(ip) {
       signal: isNaN(signal) ? null : signal,
       sim_ready: at(['wan', 'cellular', 'sim_status']) === '0' && at(['wan', 'cellular', 'pin_status']) === '0',
       iccid: iccid(at(['wan', 'ICCID'])),
-      firmware: st ? find(st, ['sysinfo', 'version_num']) : null};
+      firmware: st ? find(st, ['sysinfo', 'version_num']) : null,
+      wifi_radio: radio === null ? null : radio === '1'};
     // `state`: what its gateway's Backhaul shows of it (device.json facts).
     return {data: {status: 'done', data: now, state: now}};
   });
+}
+
+// Its Wi-Fi radio off, or back on. A stick that is its gateway's USB uplink
+// needs no hotspot, and an access point on 2.4 GHz beside the gateway's own
+// Bluetooth is one more thing on the band. Over USB only, and never in MBIM,
+// where its Wi-Fi is the only way in. Back on, the radio gets the settings it
+// had, as its own page sends them: the stick takes all of them together.
+var RADIO = ['net_mode', 'channel', 'bandwidth', 'max_clients', 'ap_isolate'];
+
+function wifiRadio(ip) {
+  var on = ip.params.on === true, s = new Session(ip), was = null;
+  if (typeof ip.params.on !== 'boolean') return failed('on is true or false', 'invalid');
+  if (s.over !== 'usb') return failed('its radio is switched over USB, not over the Wi-Fi it switches', 'invalid');
+  s.open();
+  s.get('usbc');
+  s.steps.push(function (r) {
+    var doc = parse(r[r.length - 1]);
+    if (doc && find(doc, ['usbc', 'mode']) === 'mbim') {
+      return failed('it is in MBIM, where its Wi-Fi is the only way in', 'invalid');
+    }
+    return null;
+  });
+  if (on) {
+    s.get('uapxb_wlan_basic_settings');
+    s.steps.push(function (r) {
+      was = parse(r[r.length - 1]);
+      return was ? null : failed('the stick did not say its Wi-Fi settings');
+    });
+  }
+  s.steps.push(function () {
+    var w = {wlan_enable: on ? 1 : 0};
+    for (var i = 0; on && i < RADIO.length; i++) {
+      var v = find(was, ['wlan_settings', RADIO[i]]);
+      if (v !== null && v !== '') w[RADIO[i]] = v;
+    }
+    // The stick restarts its radio to take it, which its own page waits 20 s for.
+    return s.http('POST', '/xml_action.cgi?method=set&module=duster&file=uapxb_wlan_basic_settings',
+                  {headers: {Authorization: s.digest('POST'), 'Content-Type': 'text/xml'}, timeout_ms: 20000,
+                   body: rgw({wlan_settings: w}), label: on ? 'radio on' : 'radio off'});
+  });
+  return s.run(function () { return {data: {status: 'done', data: {wifi_radio: on}}}; });
 }
 
 function reboot(ip) {
@@ -445,7 +502,7 @@ function reboot(ip) {
 }
 
 var COMMANDS = {'stick.adopt': adopt, 'usb.mode': usbMode, 'wifi.rotate': rotate, 'status': status,
-                'stick.reboot': reboot, 'lan.check': lanCheck};
+                'stick.reboot': reboot, 'lan.check': lanCheck, 'wifi.radio': wifiRadio};
 
 function encodeDownlink(input) {
   var ip = input.ip, fn = COMMANDS[ip.command];
